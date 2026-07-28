@@ -1,0 +1,15 @@
+[Unit]
+Description=SPOTING Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/spoting-agent/spoting-agent --config /etc/spoting-agent/config.json
+Restart=always
+RestartSec=10
+WorkingDirectory=/opt/spoting-agent
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

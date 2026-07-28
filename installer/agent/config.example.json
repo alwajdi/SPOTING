@@ -1,0 +1,8 @@
+{
+  "backend_url": "http://192.168.0.13:8000",
+  "tapak_id": 1,
+  "queue_dir": "/var/lib/spoting-agent/queue",
+  "poll_interval_seconds": 10,
+  "upload_retry_seconds": 30,
+  "log_level": "INFO"
+}
