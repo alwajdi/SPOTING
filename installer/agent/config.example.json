@@ -2,6 +2,10 @@
   "backend_url": "http://192.168.0.13:8000",
   "tapak_id": 1,
   "queue_dir": "/var/lib/spoting-agent/queue",
+  "log_dir": "/var/log/spoting-agent",
+  "log_file": "spoting-agent.log",
+  "log_max_bytes": 5242880,
+  "log_backup_count": 5,
   "poll_interval_seconds": 10,
   "upload_retry_seconds": 30,
   "log_level": "INFO"

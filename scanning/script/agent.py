@@ -6,10 +6,10 @@ import socket
 import time
 import uuid
 from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from common.api_client import APIClient
-from common.scanner_dispatcher import execute_task
 from machine_id import get_machine_id
 
 DEFAULT_CONFIG_PATH = "config.json"
@@ -32,7 +32,7 @@ def parse_args():
 def load_config(config_path):
     path = Path(config_path).expanduser().resolve()
 
-    with path.open("r", encoding="utf-8") as file:
+    with path.open("r", encoding="utf-8-sig") as file:
         config = json.load(file)
 
     config["_config_path"] = str(path)
@@ -40,6 +40,8 @@ def load_config(config_path):
     config.setdefault("upload_retry_seconds", DEFAULT_UPLOAD_RETRY_SECONDS)
     config.setdefault("log_level", "INFO")
     config.setdefault("queue_dir", str(path.parent / "queue"))
+    config.setdefault("log_dir", str(path.parent / "logs"))
+    config.setdefault("log_file", "spoting-agent.log")
 
     return config
 
@@ -47,11 +49,29 @@ def load_config(config_path):
 def setup_logging(config):
     level_name = str(config.get("log_level", "INFO")).upper()
     level = getattr(logging, level_name, logging.INFO)
+    log_dir = Path(config["log_dir"]).expanduser().resolve()
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / config.get("log_file", "spoting-agent.log")
+    formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    file_handler = RotatingFileHandler(
+        log_path,
+        maxBytes=int(config.get("log_max_bytes", 5 * 1024 * 1024)),
+        backupCount=int(config.get("log_backup_count", 5)),
+        encoding="utf-8",
     )
+    file_handler.setFormatter(formatter)
+
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+
+    root_logger = logging.getLogger()
+    root_logger.handlers = []
+    root_logger.setLevel(level)
+    root_logger.addHandler(file_handler)
+    root_logger.addHandler(console_handler)
+
+    LOGGER.info("Logging to %s", log_path)
 
 
 def utc_now():
@@ -151,6 +171,7 @@ def main():
     args = parse_args()
     config = load_config(args.config)
     setup_logging(config)
+    from common.scanner_dispatcher import execute_task
 
     base_url = config["backend_url"]
     tapak_id = config["tapak_id"]

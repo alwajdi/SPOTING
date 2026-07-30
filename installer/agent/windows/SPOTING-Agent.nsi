@@ -5,6 +5,9 @@ RequestExecutionLevel admin
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
 !include "x64.nsh"
+!include "WordFunc.nsh"
+
+!insertmacro VersionCompare
 
 !define APP_NAME "SPOTING Agent"
 !define SERVICE_NAME "spoting-agent"
@@ -91,10 +94,134 @@ Function ConfigPageLeave
   ${EndIf}
 FunctionEnd
 
+Function IsPythonAvailable
+  SetRegView 64
+
+  ClearErrors
+  ReadRegStr $0 HKLM "Software\Python\PythonCore\3.13\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Python\PythonCore\3.13\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+
+  ClearErrors
+  ReadRegStr $0 HKLM "Software\Python\PythonCore\3.12\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Python\PythonCore\3.12\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+
+  ClearErrors
+  ReadRegStr $0 HKLM "Software\Python\PythonCore\3.11\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Python\PythonCore\3.11\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+
+  ClearErrors
+  ReadRegStr $0 HKLM "Software\Python\PythonCore\3.10\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Python\PythonCore\3.10\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+
+  ClearErrors
+  ReadRegStr $0 HKLM "Software\Python\PythonCore\3.9\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Python\PythonCore\3.9\InstallPath" ""
+  ${IfNot} ${Errors}
+    Push "1"
+    Return
+  ${EndIf}
+
+  ClearErrors
+  ReadRegStr $0 HKLM "Software\Python\PythonCore\3.8" "SysVersion"
+  ${IfNot} ${Errors}
+    ${VersionCompare} "$0" "3.8.10" $1
+    ${If} $1 != 2
+      Push "1"
+      Return
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Python\PythonCore\3.8" "SysVersion"
+  ${IfNot} ${Errors}
+    ${VersionCompare} "$0" "3.8.10" $1
+    ${If} $1 != 2
+      Push "1"
+      Return
+    ${EndIf}
+  ${EndIf}
+
+  Push "0"
+FunctionEnd
+
+Function EnsurePython
+  Call IsPythonAvailable
+  Pop $0
+  ${If} $0 == "1"
+    Return
+  ${EndIf}
+
+  IfFileExists "$PLUGINSDIR\python-3.8.10-amd64.exe" 0 python_missing
+
+  DetailPrint "Installing bundled Python 3.8.10 x64..."
+  ExecWait '"$PLUGINSDIR\python-3.8.10-amd64.exe" /quiet InstallAllUsers=1 PrependPath=0 Include_launcher=1 Include_pip=1 Include_test=0 Shortcuts=0' $0
+  ${If} $0 != 0
+    MessageBox MB_ICONSTOP "Bundled Python installer failed with exit code $0."
+    Abort
+  ${EndIf}
+
+  Call IsPythonAvailable
+  Pop $0
+  ${If} $0 != "1"
+    MessageBox MB_ICONSTOP "Python 3.8.10 or newer was not detected after installation."
+    Abort
+  ${EndIf}
+
+  Return
+
+  python_missing:
+    MessageBox MB_ICONSTOP "Python 3.8.10 or newer is required. Add python-3.8.10-amd64.exe to the setup package or install Python first."
+    Abort
+FunctionEnd
+
 Section "Install"
   SetShellVarContext all
 
   SetRegView 64
+  SetOutPath "$PLUGINSDIR"
+  File /nonfatal "python-3.8.10-amd64.exe"
+  Call EnsurePython
+
   StrCpy $DataDir "$APPDATA\SPOTING Agent"
   StrCpy $QueueDir "$DataDir\queue"
   StrCpy $LogDir "$DataDir\logs"
@@ -111,6 +238,9 @@ Section "Install"
   FileWrite $0 "{$\r$\n"
   FileWrite $0 '  "backend_url": "$BackendUrl",$\r$\n'
   FileWrite $0 '  "tapak_id": $TapakId,$\r$\n'
+  FileWrite $0 '  "log_file": "spoting-agent.log",$\r$\n'
+  FileWrite $0 '  "log_max_bytes": 5242880,$\r$\n'
+  FileWrite $0 '  "log_backup_count": 5,$\r$\n'
   FileWrite $0 '  "poll_interval_seconds": 10,$\r$\n'
   FileWrite $0 '  "upload_retry_seconds": 30,$\r$\n'
   FileWrite $0 '  "log_level": "INFO"$\r$\n'
@@ -123,6 +253,7 @@ Section "Install"
 
   ExecWait '"$SYSDIR\sc.exe" create ${SERVICE_NAME} binPath= "\"$INSTDIR\${APP_EXE}\" --config \"$ConfigPath\"" start= auto DisplayName= "${APP_NAME}"'
   ExecWait '"$SYSDIR\sc.exe" description ${SERVICE_NAME} "SPOTING host scanning agent"'
+  ExecWait '"$SYSDIR\sc.exe" failure ${SERVICE_NAME} reset= 86400 actions= restart/60000/restart/60000/restart/300000'
   ExecWait '"$SYSDIR\sc.exe" start ${SERVICE_NAME}'
 
   WriteRegStr HKLM "Software\SPOTING Agent" "InstallDir" "$INSTDIR"

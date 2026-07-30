@@ -71,6 +71,10 @@ cat > "$CONFIG_DIR/config.json" <<EOF
   "backend_url": "$BACKEND_URL",
   "tapak_id": $TAPAK_ID,
   "queue_dir": "$QUEUE_DIR",
+  "log_dir": "$LOG_DIR",
+  "log_file": "spoting-agent.log",
+  "log_max_bytes": 5242880,
+  "log_backup_count": 5,
   "poll_interval_seconds": 10,
   "upload_retry_seconds": 30,
   "log_level": "INFO"

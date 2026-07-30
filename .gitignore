@@ -8,7 +8,10 @@ __pycache__/
 
 # Distribution / packaging
 .Python
+.tools/
 build/
+!installer/agent/build/
+!installer/agent/build/*.ps1
 develop-eggs/
 dist/
 downloads/
