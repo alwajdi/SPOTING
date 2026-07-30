@@ -1,16 +1,6 @@
-import json
-from pathlib import Path
-
-RULE_FILE = (
-    Path(__file__).resolve().parents[3]
-    / "databases"
-    / "wolfssl_api_rules.json"
-)
+from common.library_rules import load_api_rules
 
 
-
-
-with open(RULE_FILE, "r", encoding="utf-8") as f:
-    WOLFSSL_API_RULES = json.load(f)
+WOLFSSL_API_RULES = load_api_rules("wolfssl")
 
 __all__ = ["WOLFSSL_API_RULES"]

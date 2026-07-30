@@ -1,13 +1,6 @@
-import json
-from pathlib import Path
+from common.library_rules import load_api_rules
 
-RULE_FILE = (
-    Path(__file__).resolve().parents[3]
-    / "databases"
-    / "gnutls_api_rules.json"
-)
 
-with open(RULE_FILE, "r", encoding="utf-8") as f:
-    GNUTLS_API_RULES = json.load(f)
+GNUTLS_API_RULES = load_api_rules("gnutls")
 
 __all__ = ["GNUTLS_API_RULES"]

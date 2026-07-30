@@ -1,13 +1,6 @@
-import json
-from pathlib import Path
+from common.library_rules import load_api_rules
 
-RULE_FILE = (
-    Path(__file__).resolve().parents[3]
-    / "databases"
-    / "nss_api_rules.json"
-)
 
-with open(RULE_FILE, "r", encoding="utf-8") as f:
-    NSS_API_RULES = json.load(f)
+NSS_API_RULES = load_api_rules("nss")
 
 __all__ = ["NSS_API_RULES"]

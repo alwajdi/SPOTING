@@ -21,6 +21,8 @@ cryptography>=45.0.0
 PyYAML>=6.0.2
 
 # Environment variables (optional, but recommended)
-python-dotenv>=1.1.0
+# Python 3.8.10 is the Windows 7-compatible build baseline; python-dotenv 1.1+
+# requires a newer Python.
+python-dotenv>=1.0.0,<1.1.0
 
 xmltodict>=0.14

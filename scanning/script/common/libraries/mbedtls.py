@@ -1,13 +1,6 @@
-import json
-from pathlib import Path
+from common.library_rules import load_api_rules
 
-RULE_FILE = (
-    Path(__file__).resolve().parents[3]
-    / "databases"
-    / "mbedtls_api_rules.json"
-)
 
-with open(RULE_FILE, "r", encoding="utf-8") as f:
-    MBEDTLS_API_RULES = json.load(f)
+MBEDTLS_API_RULES = load_api_rules("mbedtls")
 
 __all__ = ["MBEDTLS_API_RULES"]
